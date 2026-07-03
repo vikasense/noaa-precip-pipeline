@@ -1,0 +1,28 @@
+# Compatibility shim — does NOT modify the provided docker-compose.yaml.
+#
+# The provided compose pins `tabulario/iceberg-rest:latest` and configures it with
+# double-underscore env vars (CATALOG__WAREHOUSE, ...). The current :latest image
+# changed its env-var convention: it strips the `CATALOG_` prefix, maps `_`->`.` and
+# `__`->`-`. Under that mapping the provided `CATALOG__WAREHOUSE` becomes the bogus
+# key `.warehouse` and is ignored, so the catalog silently falls back to an in-memory
+# SQLite JDBC catalog + a local /tmp warehouse — which Trino (S3-only) cannot write to
+# ("No factory for location: /tmp/...").
+#
+# This override re-supplies the same settings in the convention the current image
+# expects, so the catalog uses Postgres (JDBC) + the MinIO S3 warehouse as intended.
+# Compose merges override files automatically, so `docker compose up` picks this up.
+services:
+  iceberg-rest:
+    environment:
+      CATALOG_WAREHOUSE: s3://warehouse/
+      CATALOG_URI: jdbc:postgresql://postgres:5432/iceberg
+      CATALOG_JDBC_USER: iceberg
+      CATALOG_JDBC_PASSWORD: iceberg
+      CATALOG_CATALOG__IMPL: org.apache.iceberg.jdbc.JdbcCatalog
+      CATALOG_IO__IMPL: org.apache.iceberg.aws.s3.S3FileIO
+      CATALOG_S3_ENDPOINT: http://minio:9000
+      CATALOG_S3_ACCESS__KEY__ID: admin
+      CATALOG_S3_SECRET__ACCESS__KEY: admin12345
+      CATALOG_S3_PATH__STYLE__ACCESS: "true"
+      CATALOG_S3_REGION: us-east-1
+      AWS_REGION: us-east-1

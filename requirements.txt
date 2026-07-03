@@ -1,0 +1,12 @@
+# Pipeline dependencies (installed into the Airflow image by the provided Dockerfile).
+
+# NOAA ingester: HTTP + retry
+requests==2.32.3
+tenacity==9.0.0
+
+# Iceberg write path (ingester)
+pyiceberg[s3fs,pyarrow]==0.9.1
+pyarrow==17.0.0
+
+# Trino access for the DAGs / SQL checks
+trino==0.330.0
